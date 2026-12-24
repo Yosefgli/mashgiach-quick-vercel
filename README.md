@@ -6,10 +6,14 @@ Import the repository into Vercel from the root directory. The `vercel.json` fil
 selects the static site in `docs/` as the output. No build step, passwords, API keys
 or environment variables are needed. For a local preview run `python -m http.server 8080 --bind 127.0.0.1 --directory docs`.
 
-The website prepares a missed checkout and opens the existing inspector portal.
-Chrome on Android can hand the details to the updated Android app below.
-On a computer, copy the details and complete the form in the official portal.
-The page itself never signs in or submits an attendance record.
+The site opens the official inspector workspace at `https://mashgiach.tkpapps.com/inspector`
+in an embedded browser frame. Users sign in, submit reports and sign out inside that
+workspace. The parent page never reads credentials, cookies, restaurant data or form
+contents from the frame. If a browser restricts embedded sessions, use the separate
+window link to work in the official portal. The two contexts may use separate sessions.
+
+The missed checkout helper can copy a draft for manual entry in the portal.
+Chrome on Android can also hand details to the updated Android app below.
 
 ## Android app
 
@@ -31,7 +35,7 @@ Small Android app for one-tap entry/exit in the mashgiach system (mashgiach.tkpa
 
 ### Browser and Android
 
-On Android, the page opens the installed app using a package-specific intent. A link can
+On Android, an optional link opens the installed app using a package-specific intent. A link can
 prefill a Bangkok date, time and optional point for sorting. The app handles sign-in,
 restaurant selection and explicit submission through the existing correction form.
 The web fallback opens the official inspector portal. On desktop the page copies details

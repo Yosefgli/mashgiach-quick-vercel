@@ -5,7 +5,6 @@ const day = byId('day');
 const hour = byId('hour');
 const point = byId('point');
 const go = byId('continue');
-const copy = byId('copy');
 const site = byId('inspector');
 const android = /Android/i.test(navigator.userAgent) || navigator.userAgentData?.platform === 'Android';
 
@@ -66,37 +65,29 @@ function read() {
   return {params, text};
 }
 
-if (!android) {
-  byId('places').hidden = true;
-  go.textContent = 'העתקה ופתיחת המערכת ↗';
-  go.target = '_blank';
-  go.rel = 'noopener noreferrer';
-  byId('help').textContent = 'במחשב יש להזין במערכת את הפרטים שהועתקו. ב־Android אפשר להעביר את המועד ישירות לאפליקציה המעודכנת.';
-}
+byId('places').hidden = !android;
+go.hidden = !android;
 
 go.addEventListener('click', event => {
   const draft = read();
   if (!draft) { event.preventDefault(); return; }
-  if (!android) {
-    copyDetails(draft.text);
-    return;
-  }
   go.href = 'intent://visit/missed-checkout?' + draft.params.toString() +
     '#Intent;scheme=mashgiachquick;package=com.shaya.mashgiach;S.browser_fallback_url=' +
     encodeURIComponent(site.href) + ';end';
 });
 byId('checkout').addEventListener('submit', event => {
   event.preventDefault();
-  if (android) go.click(); else copy.click();
-});
-copy.addEventListener('click', () => {
   const draft = read();
   if (draft) copyDetails(draft.text);
 });
 async function copyDetails(text) {
   try {
     await navigator.clipboard.writeText(text);
-    byId('feedback').textContent = 'הפרטים הועתקו. להשלמת הדיווח יש למלא אותם במערכת.';
+    byId('draft').close();
+    const toast = byId('toast');
+    toast.textContent = 'הפרטים הועתקו. יש להשלים את התיקון במערכת.';
+    toast.hidden = false;
+    setTimeout(() => { toast.hidden = true; }, 5000);
   } catch {
     const manual = byId('manual');
     manual.value = text;
