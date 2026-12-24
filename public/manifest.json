@@ -1,0 +1,14 @@
+{
+  "name": "יומן משגיח",
+  "short_name": "יומן משגיח",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#E6EEE8",
+  "theme_color": "#E6EEE8",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "mashgiach",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node dev.mjs",
+    "demo": "node dev.mjs --demo",
+    "test": "node --test"
+  }
+}
