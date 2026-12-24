@@ -29,3 +29,18 @@ export function correctionProblem({ type, entry, exit }, nowLocal) {
   if (type === 'missing_visit' && entry >= exit) return 'הכניסה צריכה להיות לפני היציאה.'
   return ''
 }
+
+/** Reads "7.8961, 98.2961" or a full map link that carries the point. */
+export function parsePoint(text) {
+  let t = text
+  try { t = decodeURIComponent(text) } catch {}
+  const m = /(-?\d{1,2}\.\d+)\s*[,\s]\s*(-?\d{1,3}\.\d+)/.exec(t)
+  const lat = Number(m?.[1]), lng = Number(m?.[2])
+  return m && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null
+}
+
+/** What the manager reads when a report rests on a typed point and not on the phone's GPS. */
+export function pointNote(point, place) {
+  const m = distance(point, place)
+  return `הדיווח מבוסס על נקודת ציון שהוזנה ידנית, לא על GPS: ${point.lat}, ${point.lng}` + (m == null ? '.' : ` (${m} מ׳ מהמסעדה).`)
+}

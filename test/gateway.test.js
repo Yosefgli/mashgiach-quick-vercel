@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { demoSystem, jwt } from '../demo.mjs'
-import { correctionProblem, distance, inRange, isInside, lastVisits } from '../public/rules.js'
+import { correctionProblem, distance, inRange, isInside, lastVisits, parsePoint, pointNote } from '../public/rules.js'
 
 const { server, log } = demoSystem()
 await new Promise(ok => server.listen(0, '127.0.0.1', ok))
@@ -84,4 +84,13 @@ test('correction times', () => {
   assert.equal(correctionProblem({ type: 'missed_checkout', exit: '2026-01-01T11:00' }, now), '')
   assert.ok(correctionProblem({ type: 'missed_checkout', exit: '2026-01-01T13:00' }, now))
   assert.ok(correctionProblem({ type: 'missing_visit', entry: '2026-01-01T11:30', exit: '2026-01-01T11:00' }, now))
+})
+
+test('a typed point is read, and always declared as typed', () => {
+  assert.deepEqual(parsePoint('7.8961, 98.2961'), { lat: 7.8961, lng: 98.2961 })
+  assert.deepEqual(parsePoint('https://www.google.com/maps/@7.8961,98.2961,17z'), { lat: 7.8961, lng: 98.2961 })
+  assert.deepEqual(parsePoint('https://maps.google.com/?q=7.8961%2C98.2961'), { lat: 7.8961, lng: 98.2961 })
+  for (const bad of ['', 'פוקט', '7.8961', '99.5, 200.5']) assert.equal(parsePoint(bad), null)
+  const note = pointNote({ lat: 7.8961, lng: 98.2961 }, { lat: 7.896, lng: 98.296 })
+  assert.match(note, /הוזנה ידנית, לא על GPS: 7\.8961, 98\.2961 \(16 מ׳/)
 })

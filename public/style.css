@@ -28,6 +28,7 @@ button:disabled { cursor: default; opacity: .55; }
 .num { font-variant-numeric: tabular-nums; }
 .err { color: var(--beet); font-weight: 500; }
 .err:empty { display: none; }
+[data-point]:empty { display: none; }
 .hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 
 /* The state of the visit colours the whole top of the screen */

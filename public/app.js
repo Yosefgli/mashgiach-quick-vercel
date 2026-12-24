@@ -1,4 +1,4 @@
-import { MAX_ACCURACY, correctionProblem, distance, inRange, isInside, lastVisits } from './rules.js'
+import { MAX_ACCURACY, correctionProblem, distance, inRange, isInside, lastVisits, parsePoint, pointNote } from './rules.js'
 
 const $ = (sel, root = document) => root.querySelector(sel)
 const app = $('#app'), sheet = $('#sheet'), toastBox = $('#toast')
@@ -20,7 +20,7 @@ const when = d => day(d) === day(Date.now()) ? hour(d) : `${day(d)}, ${hour(d)}`
 const meters = m => m < 1000 ? `${m} מ׳` : `${(m / 1000).toFixed(m < 1e5 ? 1 : 0)} ק״מ`
 function duration(from) {
   const min = Math.max(0, Math.floor((Date.now() - new Date(from)) / 60000))
-  return min < 1 ? 'פחות מדקה' : min < 60 ? `${min} דקות` : `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')} שעות`
+  return min < 2 ? 'דקה' : min < 60 ? `${min} דקות` : `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')} שעות`
 }
 
 let toastTimer
@@ -90,14 +90,32 @@ async function refresh() {
   draw()
 }
 
+/** Watches for up to 15 seconds and keeps the most accurate fix, then settles for Wi-Fi and cell location. */
+function readPosition() {
+  return new Promise((ok, no) => {
+    const geo = navigator.geolocation
+    if (!geo) return no()
+    let best = null
+    const finish = () => {
+      clearTimeout(timer); geo.clearWatch(watch)
+      best ? ok(best) : geo.getCurrentPosition(ok, no, { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 })
+    }
+    const timer = setTimeout(finish, 15_000)
+    const watch = geo.watchPosition(p => {
+      if (!best || p.coords.accuracy < best.coords.accuracy) best = p
+      if (best.coords.accuracy <= 50) finish()
+    }, e => { if (e.code === 1) { clearTimeout(timer); geo.clearWatch(watch); no(e) } }, { enableHighAccuracy: true, maximumAge: 0 })
+  })
+}
+
 async function locate() {
   if (pos && Date.now() - pos.at < 45_000) return pos
   try {
-    const p = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 }))
+    const p = await readPosition()
     return pos = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, at: Date.now() }
   } catch (e) {
     pos = null
-    throw { code: 'no_gps', text: '', denied: e?.code === 1 }
+    throw { code: 'no_gps', denied: e?.code === 1 }
   }
 }
 
@@ -119,7 +137,7 @@ function stage() {
     <h1>${here.name}</h1>
     <p>בפנים <span class="num" id="clock">${duration(here.last.created_at)}</span>, מאז ${when(here.last.created_at)}</p>
     ${sealButton('יציאה', 'exit')}${line('')}
-    ${note.fix && html`<button class="btn btn--plain" data-do="correct">דיווח יציאה למנהל</button>`}</section>`
+    ${note.fix && html`<button class="btn btn--plain" data-do="exit-no-gps">דיווח יציאה למנהל, בלי GPS</button>`}</section>`
 
   const options = near()
   const target = options.find(p => p.id === picked) ?? options[0]
@@ -131,7 +149,7 @@ function stage() {
   return html`<section class="stage">${top}
     <h1>איפה נמצאים?</h1>
     ${sealButton('איתור', 'locate')}${line('לחיצה תמצא את המסעדה שלידך')}
-    ${note.fix && html`<button class="btn btn--plain" data-do="correct">דיווח ביקור למנהל</button>`}</section>`
+    ${note.fix && !store.get('manual') && html`<button class="btn btn--plain" data-do="start-no-gps">התחלת ביקור בלי GPS</button>`}</section>`
 }
 
 function certWarning(p) {
@@ -142,10 +160,12 @@ function certWarning(p) {
 
 function draw() {
   if (!home) return
-  const todo = store.get('checklist')
+  const todo = store.get('checklist'), manual = store.get('manual')
   const list = active().sort((a, b) => pos ? (meterTo(a) ?? 1e9) - (meterTo(b) ?? 1e9) : 0)
   app.innerHTML = html`${stage()}
     ${todo && html`<div class="notice"><b>נשאר צ׳קליסט פתוח: ${todo.name}</b><div class="row"><button class="btn" data-do="checklist">מילוי הצ׳קליסט</button><button class="btn btn--link" data-do="drop-checklist">לא עכשיו</button></div></div>`}
+    ${manual && html`<div class="notice"><b>ביקור בלי GPS: ${manual.name}, מ-${manual.entry.slice(11)}</b><p>${manual.told ? 'המנהל קיבל הודעה על הכניסה.' : 'ההודעה למנהל לא נשלחה, אבל השעה שמורה בטלפון.'} הביקור יירשם אחרי סיום ואישור.</p>
+      <div class="row"><button class="btn" data-do="end-no-gps">סיום ושליחה למנהל</button><button class="btn btn--link" data-do="drop-no-gps">ביטול</button></div></div>`}
     <section class="section"><h2>דיווח אחר</h2><div class="reports">
       <button data-do="correct">שכחתי לדווח כניסה או יציאה</button>
       <button data-do="report">ליקוי או הערה</button>
@@ -268,15 +288,65 @@ function openPlace(p) {
   })
 }
 
-function openCorrection(chosen) {
+const NO_GPS_NOTE = 'דיווח ידני: ה-GPS בטלפון לא עבד.'
+
+const pointField = value => html`<label class="field"><span>נקודת ציון, אם ה-GPS לא עובד (לא חובה)</span>
+  <input name="point" dir="ltr" autocomplete="off" placeholder="7.8961, 98.2961" value="${value ? `${value.lat}, ${value.lng}` : ''}"></label><p class="soft" data-point role="status"></p>`
+
+/** Picks the closest restaurant when none is chosen, and shows what will be written to the manager. */
+function wirePoint(form) {
+  const show = ev => {
+    const text = form.point.value.trim(), point = parsePoint(text)
+    if (point && ev?.target === form.point && !form.location_id.value) {
+      const [closest] = active().filter(p => distance(point, p) != null).sort((a, b) => distance(point, a) - distance(point, b))
+      if (closest) form.location_id.value = closest.id
+    }
+    const place = active().find(p => p.id === form.location_id.value)
+    $('[data-point]', form).textContent = !text ? '' : !point ? 'נקודת הציון לא זוהתה. לדוגמה: 7.8961, 98.2961'
+      : place ? `תתווסף הערה למנהל: ${pointNote(point, place)}` : ''
+  }
+  form.addEventListener('input', show)
+  show()
+}
+function readPoint(form) {
+  const text = form.point.value.trim(), point = parsePoint(text)
+  if (text && !point) throw { text: 'נקודת הציון לא זוהתה. אפשר לתקן אותה או למחוק.' }
+  return point
+}
+
+// Their system has no "entry without location", only a whole visit for the manager
+// to approve. So the manager gets a note right away, and the visit itself at the end.
+// A typed point never goes to `scan`: that call records it as measured by the phone.
+function startWithoutGps() {
+  const body = openSheet('ביקור בלי GPS', html`<p>המנהל יקבל עכשיו הודעה על הכניסה. בסיום הביקור שולחים לו כניסה ויציאה לאישור, ורק אז הביקור נרשם.</p>
+    <form>${pointField()}${placeField()}<p class="err" role="alert"></p><button class="btn btn--big" type="submit">נכנסתי עכשיו</button></form>`)
+  const form = $('form', body)
+  wirePoint(form)
+  onSubmit(form, async f => {
+    const p = active().find(x => x.id === f.get('location_id'))
+    const visit = { location: p.id, name: p.name, entry: localNow(), point: readPoint(form), told: false }
+    store.set('manual', visit)
+    if (!store.get('manual')) throw { text: 'הטלפון לא מאפשר לשמור. כדאי לרשום את השעה ולדווח בסיום דרך "שכחתי לדווח".' }
+    try {
+      await api('report', { body: { location_id: p.id, report_type: 'note', description:
+        [`כניסה למסעדה בשעה ${visit.entry.slice(11)}, בלי GPS כי הוא לא עבד בטלפון. בסיום הביקור תישלח בקשת תיקון.`, visit.point && pointNote(visit.point, p)].filter(Boolean).join('\n') } })
+      store.set('manual', { ...visit, told: true })
+    } catch (e) { if (e.code === 'signed_out') return }
+    sheet.close(); say(); draw()
+    toast(store.get('manual').told ? 'ההודעה נשלחה למנהל' : 'השעה נשמרה בטלפון, אבל ההודעה למנהל לא נשלחה')
+  })
+}
+
+function openCorrection(chosen, fill = {}) {
   const body = openSheet('שכחתי לדווח', html`<p class="soft">הדיווח נשלח למנהל לאישור.</p><form>
-    ${choices('type', 'מה חסר?', [['missed_checkout', 'רק היציאה'], ['missing_visit', 'כל הביקור']], 'missed_checkout')}
-    ${placeField(chosen)}
-    <label class="field" data-entry hidden><span>שעת כניסה</span><input type="datetime-local" name="entry" max="${localNow()}"></label>
-    <label class="field"><span>שעת יציאה (שעון תאילנד)</span><input type="datetime-local" name="exit" max="${localNow()}" required></label>
-    <label class="field"><span>הערה למנהל (לא חובה)</span><textarea name="note" rows="2"></textarea></label>
+    ${choices('type', 'מה חסר?', [['missed_checkout', 'רק היציאה'], ['missing_visit', 'כל הביקור']], fill.entry ? 'missing_visit' : 'missed_checkout')}
+    ${placeField(chosen)}${pointField(fill.point)}
+    <label class="field" data-entry ${fill.entry ? '' : new Html('hidden')}><span>שעת כניסה</span><input type="datetime-local" name="entry" max="${localNow()}" value="${fill.entry ?? ''}"></label>
+    <label class="field"><span>שעת יציאה (שעון תאילנד)</span><input type="datetime-local" name="exit" max="${localNow()}" value="${fill.exit ?? ''}" required></label>
+    <label class="field"><span>הערה למנהל (לא חובה)</span><textarea name="note" rows="2">${fill.note ?? ''}</textarea></label>
     <p class="err" role="alert"></p><button class="btn btn--big" type="submit">שליחה למנהל</button></form>`)
   const form = $('form', body)
+  wirePoint(form)
   form.addEventListener('change', () => {
     const full = form.type.value === 'missing_visit'
     $('[data-entry]', form).hidden = !full
@@ -286,10 +356,14 @@ function openCorrection(chosen) {
     const v = { type: f.get('type'), entry: f.get('entry'), exit: f.get('exit') }
     const problem = correctionProblem(v, localNow())
     if (problem) throw { text: problem }
+    // The point is always declared, separately from the free text
+    const point = readPoint(form), place = active().find(p => p.id === f.get('location_id'))
+    const note = [f.get('note').trim(), point && pointNote(point, place)].filter(Boolean).join('\n')
     await api('scan-correction', { body: {
       location_id: f.get('location_id'), correction_type: v.type,
-      est_entry: v.type === 'missing_visit' ? v.entry : null, est_exit: v.exit, note: f.get('note').trim() || null,
+      est_entry: v.type === 'missing_visit' ? v.entry : null, est_exit: v.exit, note: note || null,
     } })
+    if (fill.entry) store.set('manual', null)
     sheet.close(); toast('הדיווח נשלח למנהל'); say(); refresh().catch(() => {})
   })
 }
@@ -437,7 +511,7 @@ async function openAccount() {
   body.addEventListener('click', async ev => {
     if (!ev.target.closest('[data-out]')) return
     try { await api('logout', { body: {} }) } catch (e) { return toast(explain(e)) }
-    store.set('checklist', null); showLogin()
+    store.set('checklist', null); store.set('manual', null); showLogin()
   })
   let d
   try { d = await api('history') } catch (e) { if (body.isConnected) $('p', body).textContent = explain(e, 'הדיווחים לא נטענו.'); return }
@@ -473,6 +547,10 @@ const ACTIONS = {
   enter() { const o = near(); const p = o.find(x => x.id === picked) ?? o[0]; p ? scan(p, 'entry') : find() },
   exit() { const p = inside()[0]; p && scan(p, 'exit') },
   correct: () => openCorrection(inside()[0]?.id),
+  'start-no-gps': startWithoutGps,
+  'end-no-gps'() { const m = store.get('manual'); openCorrection(m.location, { entry: m.entry, exit: localNow(), point: m.point, note: NO_GPS_NOTE }) },
+  'exit-no-gps': () => openCorrection(inside()[0]?.id, { exit: localNow(), note: NO_GPS_NOTE }),
+  'drop-no-gps'() { if (confirm('לבטל? הביקור לא יישלח לאישור. הודעה שכבר נשלחה למנהל לא תימחק.')) { store.set('manual', null); draw() } },
   report: () => openReport(),
   absence: openAbsence,
   account: openAccount,
