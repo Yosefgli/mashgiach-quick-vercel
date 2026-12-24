@@ -6,11 +6,9 @@ Import the repository into Vercel from the root directory. The `vercel.json` fil
 selects the static site in `docs/` as the output. No build step, passwords, API keys
 or environment variables are needed. For a local preview run `python -m http.server 8080 --bind 127.0.0.1 --directory docs`.
 
-The site opens the official inspector workspace at `https://mashgiach.tkpapps.com/inspector`
-in an embedded browser frame. Users sign in, submit reports and sign out inside that
-workspace. The parent page never reads credentials, cookies, restaurant data or form
-contents from the frame. If a browser restricts embedded sessions, use the separate
-window link to work in the official portal. The two contexts may use separate sessions.
+The main sign-in link opens `https://mashgiach.tkpapps.com/inspector` in a separate
+top-level tab. This uses the portal's normal first-party session. Keep login and reporting
+on the official origin. Embedded login failed even when direct sign-in worked.
 
 The missed checkout helper can copy a draft for manual entry in the portal.
 Chrome on Android can also hand details to the updated Android app below.

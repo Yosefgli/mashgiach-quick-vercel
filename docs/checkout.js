@@ -83,11 +83,7 @@ byId('checkout').addEventListener('submit', event => {
 async function copyDetails(text) {
   try {
     await navigator.clipboard.writeText(text);
-    byId('draft').close();
-    const toast = byId('toast');
-    toast.textContent = 'הפרטים הועתקו. יש להשלים את התיקון במערכת.';
-    toast.hidden = false;
-    setTimeout(() => { toast.hidden = true; }, 5000);
+    byId('feedback').textContent = 'הפרטים הועתקו. להשלמת הדיווח יש להזין אותם במערכת המשגיחים.';
   } catch {
     const manual = byId('manual');
     manual.value = text;
