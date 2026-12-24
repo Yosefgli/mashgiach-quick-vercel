@@ -1,0 +1,82 @@
+@font-face{font-family:Rubik;src:url(fonts/rubik.woff2) format('woff2');font-weight:300 900;font-display:swap}
+:root{--ink:#103c33;--green:#08745c;--muted:#48645e;--line:#d5e1d8}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6ed;color:var(--ink);font:400 17px/1.55 Rubik,Arial,sans-serif}
+[hidden]{display:none!important}
+a{text-decoration:none;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
+button{border:none;padding:0;background:none;cursor:pointer}
+:focus-visible{outline:3px solid #df8a14;outline-offset:3px}
+h1,h2,p{margin:0}
+.wrap{width:min(990px,90vw);margin:auto}
+header,.brand,.now,.primary,.secondary,.privacy,.days,.fields{display:flex;align-items:center}
+header{padding:24px 0;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{gap:12px;font-size:24px;font-weight:730;letter-spacing:-.7px}
+.now{gap:9px;font-size:16px;font-weight:500}
+time{font-variant-numeric:tabular-nums}
+.icon{width:21px;height:21px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linejoin:round;stroke-linecap:round;flex:none}
+main{display:grid;grid-template-columns:1.12fr 1fr;gap:32px;padding:42px 0 64px;align-items:start}
+.panel,.portal{border-radius:26px;overflow:hidden}
+.panel{background:white;padding:34px 36px;border:1px solid #e1e6dc;box-shadow:0 12px 34px #1c41300a}
+h1,h2{font-size:36px;font-weight:720;letter-spacing:-1.2px;line-height:1.18}
+h1+p{color:var(--muted);margin-top:11px;max-width:365px}
+.days{gap:5px;border-radius:13px;background:#eef3ef;padding:5px;margin:24px 0 18px}
+.days button{border-radius:9px;height:40px;flex:1;font-size:16px;font-weight:550}
+.days [aria-pressed=true]{background:white;box-shadow:0 2px 6px #153d2821;color:var(--green)}
+.fields{gap:15px;margin-bottom:18px}
+.fields label{flex:1;min-width:0}
+label{display:block;font-weight:570;font-size:16px}
+label span{font-weight:400;color:var(--muted);font-size:15px}
+input,textarea{background:#fcfdfa;border:1px solid #b8cbbf;border-radius:11px;width:100%;height:50px;display:block;margin-top:6px;font:450 17px Rubik,Arial,sans-serif;min-width:0;padding:10px 13px}
+textarea{height:90px;font-size:15px}
+#point::placeholder{color:#798b83}
+small,#help,#feedback,#error,.privacy{font-size:15px;line-height:1.55;color:var(--muted)}
+small{display:block;margin:8px 0 24px}
+#error{font-weight:500;color:#a33a22}
+#error:not(:empty){margin-bottom:15px}
+#feedback{color:var(--green);margin-top:7px}
+.primary,.secondary{width:100%;border-radius:13px;min-height:54px;padding:11px 14px;justify-content:center;font-weight:580;text-align:center;gap:10px}
+.primary{background:var(--green);color:white}
+.primary:hover{background:var(--ink)}
+.secondary{margin-top:9px;min-height:47px;font-size:16px;color:var(--green)}
+.secondary:hover{text-decoration:underline;text-underline-offset:5px}
+#help{border-top:1px solid var(--line);margin-top:12px;padding-top:16px}
+.portal{background:#104d40;color:white}
+.portal img{display:block;width:100%;height:auto}
+.portal>div{padding:15px 34px 27px}
+.portal p{margin:11px 0 25px;color:#d9eee3}
+.portal .primary{background:#ffdb77;color:var(--ink)}
+.portal .primary:hover{background:#ffe7a0}
+.portal .secondary{color:white}
+.privacy{padding:24px 12px;gap:11px;align-items:start}
+.privacy svg{margin-top:2px}
+@media(max-width:850px){
+  main{gap:20px}
+  .panel,.portal>div{padding:25px 22px}
+  .fields{gap:10px}
+  .primary{font-size:16px}
+}
+@media(max-width:750px){
+  .wrap{width:min(92%,510px)}
+  header{padding:15px 2px}
+  .brand{font-size:20px;gap:7px}
+  .brand img{width:36px;height:36px}
+  .now{font-size:14px;gap:5px}
+  .now .icon{width:17px}
+  main{display:flex;flex-direction:column;gap:20px;padding-top:18px}
+  .panel,.portal{border-radius:20px}
+  .panel,aside{width:100%}
+  h1,h2{font-size:30px}
+  h1+p{font-size:16px}
+  .days{margin-top:18px}
+  input{font-size:16px;padding:9px}
+  .fields label:first-child{flex:1.22}
+  #help,small{font-size:14px}
+  .portal>div{padding-top:10px}
+}
+@media(max-width:365px){
+  .fields{display:block}
+  .fields label+label{margin-top:12px}
+  .panel,.portal>div{padding:21px 16px}
+  .now .icon{display:none}
+}

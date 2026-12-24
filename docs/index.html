@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ed">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>כניסה מהירה | דיווחי ביקור</title>
+  <link rel="icon" type="image/svg+xml" href="pin.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="checkout.js" defer></script>
+</head>
+<body>
+  <header class="wrap">
+    <div class="brand"><img src="pin.svg" width="44" height="44" alt="">כניסה מהירה</div>
+    <div class="now">
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+      <span>בנגקוק</span><time id="now" dir="ltr"></time>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="panel" aria-labelledby="correction">
+      <h1 id="correction">שכחתי לצאת</h1>
+      <p>מתי יצאת מהמסעדה? יש להזין את מועד היציאה בפועל לפי שעון בנגקוק.</p>
+      <form id="checkout" autocomplete="off">
+        <div class="days" role="group" aria-label="בחירת יום">
+          <button type="button" id="today" aria-pressed="true">היום</button>
+          <button type="button" id="yesterday" aria-pressed="false">אתמול</button>
+        </div>
+        <div class="fields">
+          <label>תאריך יציאה<input type="date" dir="ltr" id="day" required></label>
+          <label>שעת יציאה<input type="time" dir="ltr" id="hour" required></label>
+        </div>
+        <label for="point">קואורדינטות המסעדה <span>· לא חובה</span></label>
+        <input type="text" id="point" placeholder="13.7563, 100.5018" maxlength="70" dir="ltr" spellcheck="false" aria-describedby="usage">
+        <small id="usage">באפליקציה אפשר לבחור מסעדה לפי שם או למיין לפי מרחק מהנקודה שהזנת.</small>
+        <p role="alert" id="error"></p>
+        <a id="continue" class="primary" href="https://mashgiach.tkpapps.com/inspector" rel="noreferrer">
+          המשך באפליקציה
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        </a>
+        <button id="copy" type="button" class="secondary">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></svg>
+          העתקת פרטי היציאה
+        </button>
+        <div id="feedback" role="status"></div>
+        <textarea id="manual" aria-label="פרטי יציאה להעתקה ידנית" readonly hidden></textarea>
+        <p id="help">ההמשך דורש את גרסת Android המעודכנת. בוחרים מסעדה ולוחצים על „שליחת תיקון לאישור”.</p>
+        <noscript>כדי להעביר פרטים לאפליקציה צריך להפעיל JavaScript. אפשר גם להיכנס למערכת המשגיחים ישירות.</noscript>
+      </form>
+    </section>
+    <aside>
+      <div class="portal">
+        <img src="route.svg" width="480" height="214" alt="">
+        <div>
+          <h2>כניסה ויציאה</h2>
+          <p>לרישום ביקור, לבדיקת דיווחים ולמילוי צ׳קליסט, נכנסים עם החשבון הקיים.</p>
+          <a class="primary" id="inspector" href="https://mashgiach.tkpapps.com/inspector" target="_blank" rel="noopener noreferrer">
+            פתיחת מערכת המשגיחים
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg>
+          </a>
+          <a id="places" class="secondary" href="intent://visit/places#Intent;scheme=mashgiachquick;package=com.shaya.mashgiach;S.browser_fallback_url=https%3A%2F%2Fmashgiach.tkpapps.com%2Finspector;end">לרשימת המסעדות באפליקציה</a>
+        </div>
+      </div>
+      <div class="privacy">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6Z"/><path d="m8 12 3 3 5-6"/></svg>
+        <p>הפרטים נשארים במכשיר עד לבחירת הפעולה. רק אישור בתוך האפליקציה או במערכת מעביר את בקשת התיקון למנהל.</p>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>

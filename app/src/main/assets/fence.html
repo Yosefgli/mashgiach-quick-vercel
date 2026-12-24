@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<style>
+html,body,#map{margin:0;height:100%;font-family:sans-serif}
+#bar{position:absolute;bottom:0;left:0;right:0;z-index:1000;background:#fff;padding:8px;display:flex;gap:6px;box-shadow:0 -2px 6px #0003}
+#bar button{flex:1;font-size:16px;padding:12px 4px;border:0;border-radius:10px;background:#ECEFF1}
+#bar button.go{background:#2E7D32;color:#fff}
+#tip{position:absolute;top:8px;left:8px;right:8px;z-index:1000;background:#fffd;padding:8px 10px;border-radius:10px;font-size:15px}
+</style></head><body>
+<div id="map"></div>
+<div id="tip">לחץ על הפינות של המבנה, אחת אחרי השנייה. הנקודה הכחולה היא המקום שלך עכשיו.</div>
+<div id="bar">
+  <button id="undo">בטל נקודה</button>
+  <button id="clear">נקה</button>
+  <button id="me">המקום שלי</button>
+  <button class="go" id="save">שמור</button>
+</div>
+<script src="leaflet/leaflet.js"></script>
+<script>
+var init = JSON.parse(Android.initial());
+var map = L.map('map', {zoomControl:false}).setView([init.lat, init.lng], 19);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  {maxZoom: 21, maxNativeZoom: 19, attribution: 'Imagery: Esri'}).addTo(map);
+var pts = (init.fence || []).map(function(p){return L.latLng(p[0], p[1]);});
+var poly = L.polygon(pts, {color:'#FFD600', weight:3, fillOpacity:0.15}).addTo(map);
+var marks = L.layerGroup().addTo(map);
+L.circleMarker([init.lat, init.lng], {radius:5, color:'#fff', fillColor:'#E65100', fillOpacity:1}).addTo(map)
+  .bindTooltip('הנקודה הרשומה במערכת');
+var me = null;
+function draw(){
+  poly.setLatLngs(pts); marks.clearLayers();
+  pts.forEach(function(p){ L.circleMarker(p,{radius:6,color:'#000',fillColor:'#FFD600',fillOpacity:1,weight:1}).addTo(marks); });
+}
+draw();
+if (pts.length) map.fitBounds(poly.getBounds(), {padding:[40,40]});
+map.on('click', function(e){ pts.push(e.latlng); draw(); });
+document.getElementById('undo').onclick = function(){ pts.pop(); draw(); };
+document.getElementById('clear').onclick = function(){ pts = []; draw(); };
+document.getElementById('save').onclick = function(){
+  Android.save(JSON.stringify(pts.map(function(p){return [p.lat, p.lng];})));
+};
+function showMe(lat, lng, acc){
+  if (!me) me = L.circle([lat,lng], {radius: Math.max(acc,3), color:'#1E88E5', fillOpacity:0.3}).addTo(map);
+  else { me.setLatLng([lat,lng]); me.setRadius(Math.max(acc,3)); }
+}
+document.getElementById('me').onclick = function(){ if (me) map.setView(me.getLatLng(), 19); Android.locate(); };
+Android.locate();
+</script>
+</body></html>

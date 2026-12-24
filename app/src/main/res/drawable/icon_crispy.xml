@@ -1,0 +1,5 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <!-- Plain bold sans-serif letter M with straight strokes, in yellow. -->
+    <path android:fillColor="#FFD600"
+        android:pathData="M6,42L6,6L14,6L24,22L34,6L42,6L42,42L34,42L34,20L26,33L22,33L14,20L14,42z"/>
+</vector>
